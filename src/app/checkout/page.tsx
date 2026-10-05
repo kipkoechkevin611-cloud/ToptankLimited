@@ -137,7 +137,7 @@ export default function CheckoutPage() {
       
       if (!emailResult.success) {
         console.error('[CHECKOUT] Email sending failed:', emailResult.error);
-        alert(`There was an error sending your order: ${emailResult.error}. Please try again or call us directly at +254 731 447 179.`);
+        alert(`There was an error sending your order: ${emailResult.error}. Please try again or call us directly at +254 731 162 624.`);
         setIsSubmitting(false);
         return;
       }
@@ -155,7 +155,7 @@ export default function CheckoutPage() {
       console.log('[CHECKOUT] Order completed successfully');
     } catch (error) {
       console.error('[CHECKOUT] Error processing order:', error);
-      alert('There was an error processing your order. Please try again or call us directly at +254 731 447 179.');
+      alert('There was an error processing your order. Please try again or call us directly at +254 731 162 624.');
     } finally {
       setIsSubmitting(false);
     }
