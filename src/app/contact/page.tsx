@@ -67,9 +67,9 @@ export default function ContactPage() {
     try {
       console.log('[CONTACT] Submitting form...');
       const result = await sendContactEmailAction(formData);
-      
+
       console.log('[CONTACT] Server action response:', result);
-      
+
       if (!result.success) {
         console.error('[CONTACT] Form submission failed:', result.error);
         setSubmitError(result.error || 'Failed to send message. Please try again.');
@@ -127,8 +127,8 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-gray-900 mb-1">Phone</h3>
-                  <a href="tel:+254731162624" className="text-blue-600 hover:text-blue-700 text-lg">
-                    +254 731 162 624
+                  <a href="tel:+254734224700" className="text-blue-600 hover:text-blue-700 text-lg">
+                    0734224700
                   </a>
                   <p className="text-gray-600 text-sm mt-1">Mon-Sat: 8am - 6pm</p>
                 </div>
@@ -190,7 +190,7 @@ export default function ContactPage() {
                 For immediate assistance, call us or send us a message.
               </p>
               <a
-                href="tel:+254731162624"
+                href="tel:+254734224700"
                 className="inline-flex items-center bg-white text-blue-600 px-6 py-3 rounded-lg font-semibold hover:bg-blue-50 transition-colors"
               >
                 <Phone className="h-5 w-5 mr-2" />
@@ -202,7 +202,7 @@ export default function ContactPage() {
           {/* Contact Form */}
           <div className="bg-white rounded-lg shadow-md p-8">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Send Us a Message</h2>
-            
+
             {isSubmitted ? (
               <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
                 <CheckCircle className="h-12 w-12 text-green-600 mx-auto mb-4" />

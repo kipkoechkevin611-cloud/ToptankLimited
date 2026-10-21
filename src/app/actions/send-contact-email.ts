@@ -15,18 +15,18 @@ export async function sendContactEmailAction(formData: ContactFormData) {
   console.log('[CONTACT EMAIL] Name:', formData.name);
   console.log('[CONTACT EMAIL] Email:', formData.email);
   console.log('[CONTACT EMAIL] Subject:', formData.subject);
-  
+
   try {
     const apiKey = process.env.RESEND_API_KEY;
-    
+
     console.log('[CONTACT EMAIL] RESEND_API_KEY present:', !!apiKey);
     console.log('[CONTACT EMAIL] RESEND_API_KEY length:', apiKey?.length || 0);
-    
+
     if (!apiKey) {
       console.error('[CONTACT EMAIL] ERROR: RESEND_API_KEY is not configured');
-      return { 
-        success: false, 
-        error: 'Email service is not configured. Please contact support.' 
+      return {
+        success: false,
+        error: 'Email service is not configured. Please contact support.'
       };
     }
 
@@ -96,7 +96,7 @@ export async function sendContactEmailAction(formData: ContactFormData) {
           </div>
           <div class="footer">
             <p>This message was sent via TopTank Kenya website contact form</p>
-            <p>Contact: +254 731 162 624</p>
+            <p>Contact: 0734224700</p>
             <p>Email: toptank662@gmail.com</p>
           </div>
         </div>
@@ -108,7 +108,7 @@ export async function sendContactEmailAction(formData: ContactFormData) {
     console.log('[CONTACT EMAIL] Sending email to: toptank662@gmail.com');
     console.log('[CONTACT EMAIL] From: onboarding@resend.dev');
     console.log('[CONTACT EMAIL] Subject: New Contact Form - ' + formData.name);
-    
+
     const { data, error } = await resend.emails.send({
       from: 'onboarding@resend.dev',
       to: 'toptank662@gmail.com',
@@ -119,7 +119,7 @@ export async function sendContactEmailAction(formData: ContactFormData) {
     console.log('[CONTACT EMAIL] Resend response received');
     console.log('[CONTACT EMAIL] Error present:', !!error);
     console.log('[CONTACT EMAIL] Data present:', !!data);
-    
+
     if (error) {
       console.error('[CONTACT EMAIL] ERROR sending email:', JSON.stringify(error, null, 2));
       return { success: false, error: error.message || 'Failed to send email' };
@@ -127,14 +127,14 @@ export async function sendContactEmailAction(formData: ContactFormData) {
 
     console.log('[CONTACT EMAIL] SUCCESS: Email sent with ID:', data?.id);
     console.log('[CONTACT EMAIL] Email delivered to: toptank662@gmail.com');
-    
+
     return { success: true, data };
   } catch (error) {
     console.error('[CONTACT EMAIL] CATCH ERROR:', error);
     console.error('[CONTACT EMAIL] Error details:', error instanceof Error ? error.message : String(error));
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : 'An unexpected error occurred' 
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'An unexpected error occurred'
     };
   }
 }

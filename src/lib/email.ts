@@ -108,7 +108,7 @@ export async function sendOrderEmail(orderData: OrderEmailData) {
           </div>
           <div class="footer">
             <p>This order was placed via TopTank Kenya website</p>
-            <p>Contact: +254 731 162 624</p>
+            <p>Contact: 0734224700</p>
           </div>
         </div>
       </body>

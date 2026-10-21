@@ -52,11 +52,11 @@ export default function Home() {
             backgroundSize: '40px 40px'
           }}></div>
         </div>
-        
+
         {/* Decorative Circles */}
         <div className="absolute top-20 right-20 w-64 h-64 bg-[#FFD21F]/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-20 left-20 w-96 h-96 bg-[#FFD21F]/5 rounded-full blur-3xl"></div>
-        
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             {/* Text Content - Left Column */}
@@ -82,22 +82,22 @@ export default function Home() {
                     Browse All Products
                   </Button>
                 </Link>
-                <a href="tel:+254731162624" className="w-full sm:w-auto">
+                <a href="tel:+254734224700" className="w-full sm:w-auto">
                   <Button size="lg" className="w-full bg-green-500 hover:bg-green-600 text-white shadow-xl font-semibold">
                     <Phone className="mr-2 h-5 w-5" />
                     Call Now
                   </Button>
                 </a>
               </div>
-              
+
               {/* Service Number Display */}
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 mb-6">
                 <p className="text-sm text-blue-100 mb-1">24/7 Customer Service</p>
-                <a href="tel:+254731162624" className="text-2xl md:text-3xl font-bold text-white hover:text-[#FFD21F] transition-colors">
-                  +254 731 162 624
+                <a href="tel:+254734224700" className="text-2xl md:text-3xl font-bold text-white hover:text-[#FFD21F] transition-colors">
+                  0734224700
                 </a>
               </div>
-              
+
               {/* Trust Indicators */}
               <div className="flex flex-wrap gap-6 pt-8 border-t border-white/20">
                 <div className="flex items-center gap-2">
@@ -123,8 +123,8 @@ export default function Home() {
             <div className="flex justify-center relative order-1 md:order-2">
               <div className="relative w-72 h-96 md:w-96 md:h-[32rem]">
                 <div className="absolute inset-0 bg-white/5 rounded-2xl shadow-2xl flex items-center justify-center backdrop-blur-sm border border-white/10 overflow-hidden">
-                  <img 
-                    src="/TANKS/verticalcylindrical tank/Deluxe Cylindrical Tank.jpeg" 
+                  <img
+                    src="/TANKS/verticalcylindrical tank/Deluxe Cylindrical Tank.jpeg"
                     alt="TopTank Water Tank"
                     className="w-full h-full object-contain p-8 md:p-12"
                   />
@@ -194,9 +194,9 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {featuredProducts.map((product) => (
-              <ProductCard 
-                key={product.id} 
-                product={product} 
+              <ProductCard
+                key={product.id}
+                product={product}
                 onAddToCart={() => addToCart(product)}
               />
             ))}
@@ -408,11 +408,11 @@ export default function Home() {
             backgroundSize: '40px 40px'
           }}></div>
         </div>
-        
+
         {/* Decorative Circles */}
         <div className="absolute top-10 left-10 w-64 h-64 bg-[#FFD21F]/10 rounded-full blur-3xl"></div>
         <div className="absolute bottom-10 right-10 w-96 h-96 bg-[#FFD21F]/5 rounded-full blur-3xl"></div>
-        
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-white">
             Ready to Get Your Water Tank?
