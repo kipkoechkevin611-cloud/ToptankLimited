@@ -76,8 +76,8 @@ export default function Footer() {
             <ul className="space-y-4">
               <li className="flex items-start">
                 <Phone className="h-5 w-5 mr-3 text-[#FFD21F] flex-shrink-0 mt-0.5" />
-                <a href="tel:+25473313894" className="text-gray-400 hover:text-white transition-colors">
-                  0733313894
+                <a href="tel:+254734224700" className="text-gray-400 hover:text-white transition-colors">
+                  0734224700
                 </a>
               </li>
               <li className="flex items-start">

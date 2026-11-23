@@ -96,7 +96,7 @@ export async function sendContactEmailAction(formData: ContactFormData) {
           </div>
           <div class="footer">
             <p>This message was sent via TopTank Kenya website contact form</p>
-            <p>Contact: 0733313894</p>
+            <p>Contact: 0734224700</p>
             <p>Email: toptank662@gmail.com</p>
           </div>
         </div>
