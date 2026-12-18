@@ -284,8 +284,9 @@ export async function sendOrderEmailAction(orderData: OrderEmailData) {
       const resend = new Resend(apiKey);
 
       // Get business email from environment or use default
-      const businessEmail = process.env.BUSINESS_EMAIL || 'toptank662@gmail.com';
-      const senderEmail = process.env.RESEND_SENDER_EMAIL || 'onboarding@resend.dev';
+      const businessEmail = process.env.ORDER_RECEIVER_EMAIL || process.env.BUSINESS_EMAIL || 'toptank662@gmail.com';
+      // Use verified domain sender for production
+      const senderEmail = process.env.EMAIL_FROM || process.env.RESEND_SENDER_EMAIL || 'orders@toptanktanks.com';
 
       // Generate items list HTML for business email
       const itemsHtml = items.map(item => `
@@ -465,6 +466,10 @@ export async function sendOrderEmailAction(orderData: OrderEmailData) {
       if (businessResult.error) {
         console.error('[ORDER EMAIL] ERROR sending business email:', JSON.stringify(businessResult.error, null, 2));
         businessEmailResult.error = businessResult.error.message || 'Failed to send business email';
+        // Check if it's a domain verification error
+        if (businessResult.error.message?.includes('verify a domain')) {
+          businessEmailResult.error = 'Email domain not verified. Please verify toptanktanks.com in Resend.';
+        }
       } else {
         console.log('[ORDER EMAIL] SUCCESS: Business email sent with ID:', businessResult.data?.id);
         businessEmailResult.success = true;
@@ -492,6 +497,12 @@ export async function sendOrderEmailAction(orderData: OrderEmailData) {
       if (customerResult.error) {
         console.error('[ORDER EMAIL] ERROR sending customer email:', JSON.stringify(customerResult.error, null, 2));
         customerEmailResult.error = customerResult.error.message || 'Failed to send customer email';
+        // Check for specific Resend errors
+        if (customerResult.error.message?.includes('testing emails')) {
+          customerEmailResult.error = 'Domain not verified for production. Resend is in testing mode - only toptank662@gmail.com can receive emails.';
+        } else if (customerResult.error.message?.includes('verify a domain')) {
+          customerEmailResult.error = 'Email domain not verified. Please verify toptanktanks.com in Resend.';
+        }
       } else {
         console.log('[ORDER EMAIL] SUCCESS: Customer email sent with ID:', customerResult.data?.id);
         customerEmailResult.success = true;

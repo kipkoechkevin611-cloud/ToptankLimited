@@ -40,33 +40,45 @@ function OrderSuccessContent() {
   const searchParams = useSearchParams();
   const [orderData, setOrderData] = useState<OrderSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Parse order data from URL params
-    const orderParam = searchParams.get('order');
-    if (orderParam) {
-      try {
-        const data = JSON.parse(decodeURIComponent(orderParam)) as OrderSummary;
-        setOrderData(data);
-      } catch (error) {
-        console.error('Error parsing order data:', error);
-      }
+    // Get order number from URL params
+    const orderNumber = searchParams.get('order');
+    if (orderNumber) {
+      fetchOrderData(orderNumber);
+    } else {
+      setError('No order number provided');
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, [searchParams]);
+
+  const fetchOrderData = async (orderNumber: string) => {
+    try {
+      console.log('[ORDER SUCCESS] Fetching order:', orderNumber);
+      const response = await fetch(`/api/orders/${orderNumber}`);
+      
+      if (response.ok) {
+        const data = await response.json();
+        setOrderData(data);
+      } else {
+        const errorData = await response.json();
+        setError(errorData.error || 'Failed to load order');
+      }
+    } catch (err) {
+      console.error('[ORDER SUCCESS] Error fetching order:', err);
+      setError('Failed to load order. Please contact support.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleDownloadInvoice = async () => {
     if (!orderData) return;
 
     try {
-      // Generate invoice PDF
-      const response = await fetch('/api/generate-invoice', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(orderData),
-      });
+      // Download invoice from API endpoint
+      const response = await fetch(`/api/orders/${orderData.orderNumber}/invoice`);
 
       if (response.ok) {
         const blob = await response.blob();
@@ -92,18 +104,20 @@ function OrderSuccessContent() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <p className="mt-4 text-gray-600">Loading your order...</p>
         </div>
       </div>
     );
   }
 
-  if (!orderData) {
+  if (error || !orderData) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center p-8">
+        <div className="text-center p-8 max-w-md">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Order Not Found</h1>
-          <p className="text-gray-600 mb-6">We couldn't find your order information.</p>
+          <p className="text-gray-600 mb-6">
+            {error || "We couldn't find your order information. It may have expired or the link is invalid."}
+          </p>
           <Link href="/">
             <Button>Return to Home</Button>
           </Link>
@@ -238,31 +252,21 @@ function OrderSuccessContent() {
               <Button
                 size="lg"
                 onClick={handleDownloadInvoice}
-                className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center"
+                className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center text-lg py-6"
               >
-                <Download className="h-5 w-5 mr-2" />
-                Download Invoice
+                <Download className="h-6 w-6 mr-2" />
+                Download Invoice (PDF)
               </Button>
               <Link href="/" className="block">
                 <Button
                   size="lg"
                   variant="outline"
-                  className="w-full border-blue-200 text-blue-700 hover:bg-blue-50"
+                  className="w-full border-blue-200 text-blue-700 hover:bg-blue-50 text-lg py-6"
                 >
                   Continue Shopping
                 </Button>
               </Link>
             </div>
-
-            {/* Debug info - remove in production */}
-            {process.env.NODE_ENV === 'development' && (
-              <div className="mt-4 p-4 bg-gray-100 rounded text-xs">
-                <p><strong>Debug Info:</strong></p>
-                <p>Order Number: {orderData.orderNumber}</p>
-                <p>Invoice Number: {orderData.invoiceNumber}</p>
-                <p>Email Status: {JSON.stringify(orderData.emailStatus)}</p>
-              </div>
-            )}
 
             {/* Contact Support */}
             <div className="mt-8 pt-8 border-t border-gray-200">

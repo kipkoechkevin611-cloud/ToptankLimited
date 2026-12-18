@@ -10,17 +10,18 @@ This document lists the environment variables required for the TopTank website t
 - **How to get:** Sign up at https://resend.com/api-keys
 - **Notes:** Required for sending order confirmation emails to customers and business notifications. Order submission will succeed even if this is missing, but emails will fail.
 
-### Business Email (Optional)
-- **Variable:** `BUSINESS_EMAIL`
+### Email From (Sender Address)
+- **Variable:** `EMAIL_FROM`
+- **Description:** Verified sender email address for Resend
+- **Default:** `orders@toptanktanks.com`
+- **Notes:** For production, you MUST use your verified domain sender. The domain `toptanktanks.com` should be verified in Resend.
+- **Format:** Must be an email from your verified domain (e.g., `orders@toptanktanks.com`, `info@toptanktanks.com`)
+
+### Order Receiver Email (Business Email)
+- **Variable:** `ORDER_RECEIVER_EMAIL`
 - **Description:** Email address to receive order notifications
 - **Default:** `toptank662@gmail.com`
-- **Notes:** If not set, the default business email will be used.
-
-### Resend Sender Email (Optional)
-- **Variable:** `RESEND_SENDER_EMAIL`
-- **Description:** Verified sender email address for Resend
-- **Default:** `onboarding@resend.dev` (Resend's development sender)
-- **Notes:** For production, use your verified domain sender (e.g., `orders@toptanktanks.com`)
+- **Notes:** Business email where order notifications are sent. Separate from customer email.
 
 ### Site URL (Optional)
 - **Variable:** `NEXT_PUBLIC_SITE_URL`
@@ -35,8 +36,8 @@ This document lists the environment variables required for the TopTank website t
 2. Add your Resend API key:
    ```
    RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxx
-   BUSINESS_EMAIL=toptank662@gmail.com
-   RESEND_SENDER_EMAIL=onboarding@resend.dev
+   ORDER_RECEIVER_EMAIL=toptank662@gmail.com
+   EMAIL_FROM=orders@toptanktanks.com
    NEXT_PUBLIC_SITE_URL=http://localhost:3000
    ```
 3. The application will automatically load these variables
@@ -46,32 +47,36 @@ This document lists the environment variables required for the TopTank website t
 2. Navigate to Environment Variables
 3. Add the following variables:
    - `RESEND_API_KEY`: Your Resend API key (REQUIRED)
-   - `BUSINESS_EMAIL`: `toptank662@gmail.com` (or your preferred business email)
-   - `RESEND_SENDER_EMAIL`: Your verified sender email (e.g., `orders@toptanktanks.com`)
+   - `ORDER_RECEIVER_EMAIL`: `toptank662@gmail.com` (or your preferred business email)
+   - `EMAIL_FROM`: `orders@toptanktanks.com` (your verified domain sender)
    - `NEXT_PUBLIC_SITE_URL`: `https://www.toptanktanks.com`
 4. Redeploy your application
 
 ## Email Configuration Notes
 
-### Development Mode
-- The default sender is `onboarding@resend.dev` (Resend's development sender)
-- This works for testing but has limitations (may be marked as spam)
-- Emails sent to addresses not verified in Resend may not be delivered
+### Domain Verification (REQUIRED for Production)
+Before sending emails to customers, you MUST:
+1. Go to https://resend.com/domains
+2. Add and verify your domain: `toptanktanks.com`
+3. Add DNS records as instructed by Resend (TXT for SPF, CNAME for DKIM)
+4. Once verified, emails can be sent from any address at `toptanktanks.com`
 
 ### Production Mode
-For production, you MUST:
-1. Verify your sender domain in Resend dashboard
-2. Add the `RESEND_SENDER_EMAIL` environment variable with your verified sender
-3. The sender address in the code will automatically use this variable
+- **Sender Address (EMAIL_FROM):** Must be from your verified domain (e.g., `orders@toptanktanks.com`)
+- **Business Recipient (ORDER_RECEIVER_EMAIL):** Configured via environment variable (default: `toptank662@gmail.com`)
+- **Customer Recipient:** The email address the customer enters during checkout
+- **No Hardcoded Recipients:** The customer email is always the one from the checkout form
 
-Example production setup:
-```
-RESEND_SENDER_EMAIL=orders@toptanktanks.com
-```
+### Testing Mode
+Before domain verification, Resend restricts sending:
+- Only emails to the verified recipient can be sent
+- Error message: "You can only send testing emails to your own email address"
+- This is a Resend restriction, not a code bug
+- Solution: Verify your domain in Resend to send to any email address
 
 ## Important: Order vs Email Reliability
 
-The system now implements **order preservation**:
+The system implements **order preservation**:
 - Orders are accepted and saved even if email sending fails
 - If `RESEND_API_KEY` is missing or Resend is down, the order still succeeds
 - The success page will show a warning if emails failed
@@ -82,8 +87,17 @@ The system now implements **order preservation**:
 
 To test if your email configuration is working:
 1. Ensure RESEND_API_KEY is set correctly
-2. Place a test order on the website
-3. Check both:
-   - The business email receives the order notification
+2. Ensure EMAIL_FROM is set to your verified domain email
+3. Ensure ORDER_RECEIVER_EMAIL is set to your business email
+4. Place a test order on the website
+5. Check both:
+   - The business email (ORDER_RECEIVER_EMAIL) receives the order notification
    - The customer email receives the confirmation with invoice attachment
-4. If emails fail, the order will still succeed and the success page will show a warning
+6. If emails fail, the order will still succeed and the success page will show a warning with the specific error
+
+## Error Messages
+
+If you see these errors on the success page:
+- "Domain not verified for production" → Verify toptanktanks.com in Resend
+- "Email service is not configured" → Add RESEND_API_KEY to environment variables
+- "Failed to send customer email" → Check Resend API logs for specific error

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice, formatCapacity } from "@/lib/products";
 import { sendOrderEmailAction } from "@/app/actions/send-order-email";
+import { saveOrderAction } from "@/app/actions/save-order";
 import { generateInvoiceNumber } from "@/lib/invoice";
 import { ArrowLeft, Mail } from "lucide-react";
 
@@ -15,6 +16,7 @@ export default function CheckoutPage() {
   const { items, getCartTotal, clearCart } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [orderCompleted, setOrderCompleted] = useState(false);
   const isSubmittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
@@ -31,10 +33,11 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    if (items.length === 0) {
+    // Only redirect to cart if not submitting and cart is empty
+    if (items.length === 0 && !isSubmitting && !orderCompleted) {
       router.push("/cart");
     }
-  }, [items.length, router]);
+  }, [items.length, router, isSubmitting, orderCompleted]);
 
   if (!isMounted) {
     return null;
@@ -149,7 +152,7 @@ export default function CheckoutPage() {
         (window as any).gtag_report_conversion();
       }
 
-      // Prepare order summary for success page
+      // Prepare order summary for success page and storage
       const orderSummary = {
         orderNumber: generatedOrderNumber,
         invoiceNumber: emailResult.invoiceNumber || generateInvoiceNumber(),
@@ -186,12 +189,18 @@ export default function CheckoutPage() {
         })),
       };
 
+      // Save order to storage for retrieval later
+      console.log('[CHECKOUT] Saving order to storage...');
+      await saveOrderAction(orderSummary);
+
+      // Mark order as completed before clearing cart to prevent redirect
+      setOrderCompleted(true);
+      
       clearCart();
       console.log('[CHECKOUT] Order completed successfully, redirecting to success page');
 
-      // Redirect to success page with order data
-      const orderParam = encodeURIComponent(JSON.stringify(orderSummary));
-      router.push(`/order-success?order=${orderParam}`);
+      // Redirect to success page with order number only (data is stored server-side)
+      router.push(`/order-success?order=${generatedOrderNumber}`);
     } catch (error) {
       console.error('[CHECKOUT] Error processing order:', error);
       alert('There was an error processing your order. Please try again or call us directly at +254 731 162 624.');
