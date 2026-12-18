@@ -1,22 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice, formatCapacity } from "@/lib/products";
 import { sendOrderEmailAction } from "@/app/actions/send-order-email";
-import { ArrowLeft, CheckCircle, Mail } from "lucide-react";
+import { generateInvoiceNumber } from "@/lib/invoice";
+import { ArrowLeft, Mail } from "lucide-react";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, getCartTotal, clearCart } = useCart();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [orderPlaced, setOrderPlaced] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [orderNumber, setOrderNumber] = useState<string>("");
-  const [emailSent, setEmailSent] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -32,16 +31,16 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     setIsMounted(true);
-    if (items.length === 0 && !orderPlaced) {
+    if (items.length === 0) {
       router.push("/cart");
     }
-  }, [items.length, orderPlaced, router]);
+  }, [items.length, router]);
 
   if (!isMounted) {
     return null;
   }
 
-  if (items.length === 0 && !orderPlaced) {
+  if (items.length === 0) {
     return null;
   }
 
@@ -82,6 +81,12 @@ export default function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // Prevent duplicate submissions using ref
+    if (isSubmittingRef.current) {
+      console.log('[CHECKOUT] Duplicate submission prevented - already submitting');
+      return;
+    }
+
     console.log('[CHECKOUT] Form submission started');
 
     if (!validateForm()) {
@@ -89,12 +94,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    // Prevent duplicate submissions
-    if (emailSent) {
-      console.log('[CHECKOUT] Duplicate submission prevented - email already sent');
-      return;
-    }
-
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     console.log('[CHECKOUT] Submitting order...');
 
@@ -132,32 +132,72 @@ export default function CheckoutPage() {
       console.log('[CHECKOUT] Calling server action to send email...');
       // Send email via server action
       const emailResult = await sendOrderEmailAction(orderData);
-      
+
       console.log('[CHECKOUT] Server action response:', emailResult);
-      
-      if (!emailResult.success) {
-        console.error('[CHECKOUT] Email sending failed:', emailResult.error);
-        alert(`There was an error sending your order: ${emailResult.error}. Please try again or call us directly at +254 731 162 624.`);
-        setIsSubmitting(false);
-        return;
+
+      // Order succeeds regardless of email status - but log email failures
+      if (!emailResult.businessEmailSent) {
+        console.error('[CHECKOUT] Business email failed:', emailResult.businessEmailError);
+      }
+      if (!emailResult.customerEmailSent) {
+        console.error('[CHECKOUT] Customer email failed:', emailResult.customerEmailError);
       }
 
-      console.log('[CHECKOUT] Email sent successfully');
+      console.log('[CHECKOUT] Order submission successful');
       // Track Google Ads conversion
       if (typeof window !== 'undefined' && (window as any).gtag_report_conversion) {
         (window as any).gtag_report_conversion();
       }
-      // Mark email as sent to prevent duplicates
-      setEmailSent(true);
-      setOrderNumber(generatedOrderNumber);
-      setOrderPlaced(true);
+
+      // Prepare order summary for success page
+      const orderSummary = {
+        orderNumber: generatedOrderNumber,
+        invoiceNumber: emailResult.invoiceNumber || generateInvoiceNumber(),
+        customerName: formData.fullName,
+        customerPhone: formData.phoneNumber,
+        customerEmail: formData.email,
+        deliveryAddress: formData.deliveryAddress,
+        town: formData.town,
+        county: formData.county,
+        totalAmount: total,
+        subtotal: subtotal,
+        deliveryFee: deliveryFee,
+        orderDate: emailResult.orderDate || new Date().toLocaleString('en-KE', {
+          timeZone: 'Africa/Nairobi',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        additionalInstructions: formData.additionalInstructions,
+        emailStatus: {
+          businessEmailSent: emailResult.businessEmailSent,
+          customerEmailSent: emailResult.customerEmailSent,
+          businessEmailError: emailResult.businessEmailError,
+          customerEmailError: emailResult.customerEmailError,
+        },
+        items: items.map(item => ({
+          name: item.product.name,
+          capacity: item.product.capacity,
+          color: item.selectedColor,
+          price: item.product.salePrice || item.product.price,
+          quantity: item.quantity,
+        })),
+      };
+
       clearCart();
-      console.log('[CHECKOUT] Order completed successfully');
+      console.log('[CHECKOUT] Order completed successfully, redirecting to success page');
+
+      // Redirect to success page with order data
+      const orderParam = encodeURIComponent(JSON.stringify(orderSummary));
+      router.push(`/order-success?order=${orderParam}`);
     } catch (error) {
       console.error('[CHECKOUT] Error processing order:', error);
       alert('There was an error processing your order. Please try again or call us directly at +254 731 162 624.');
     } finally {
       setIsSubmitting(false);
+      isSubmittingRef.current = false;
     }
   };
 
@@ -168,51 +208,6 @@ export default function CheckoutPage() {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
-
-  if (orderPlaced) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="bg-white rounded-xl shadow-xl p-8 text-center border border-gray-100">
-            <CheckCircle className="h-20 w-20 text-green-600 mx-auto mb-6" />
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">Order Placed Successfully!</h1>
-            <p className="text-gray-600 mb-2">
-              Thank you, {formData.fullName}!
-            </p>
-            <p className="text-gray-600 mb-8">
-              We have received your order and will contact you shortly to confirm delivery details.
-            </p>
-            <div className="bg-blue-50 rounded-xl p-6 mb-8 text-left border border-blue-100">
-              <h2 className="font-semibold text-gray-900 mb-4">Order Summary</h2>
-              <p className="text-sm text-gray-600 mb-2">
-                <strong>Order Number:</strong> #{orderNumber}
-              </p>
-              <p className="text-sm text-gray-600 mb-2">
-                <strong>Order Total:</strong> {formatPrice(total)}
-              </p>
-              <p className="text-sm text-gray-600 mb-2">
-                <strong>Delivery Address:</strong> {formData.deliveryAddress}, {formData.town}, {formData.county}
-              </p>
-              <p className="text-sm text-gray-600 mb-2">
-                <strong>Phone:</strong> {formData.phoneNumber}
-              </p>
-              <p className="text-sm text-gray-600">
-                <strong>Email:</strong> {formData.email}
-              </p>
-              <p className="text-sm text-green-600 mt-3 font-medium">
-                ✓ Order confirmation sent to toptank662@gmail.com
-              </p>
-            </div>
-            <Link href="/">
-              <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
-                Return to Home
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gray-50">

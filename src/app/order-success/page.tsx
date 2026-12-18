@@ -1,0 +1,307 @@
+"use client";
+
+import { useEffect, useState, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { CheckCircle, Download, ArrowLeft, Phone, Mail } from "lucide-react";
+import { formatPrice } from "@/lib/products";
+
+interface OrderSummary {
+  orderNumber: string;
+  invoiceNumber: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  deliveryAddress: string;
+  town: string;
+  county: string;
+  totalAmount: number;
+  subtotal: number;
+  deliveryFee: number;
+  orderDate: string;
+  additionalInstructions?: string;
+  emailStatus?: {
+    businessEmailSent: boolean;
+    customerEmailSent: boolean;
+    businessEmailError?: string;
+    customerEmailError?: string;
+  };
+  items: Array<{
+    name: string;
+    capacity?: number;
+    color?: string;
+    price: number;
+    quantity: number;
+  }>;
+}
+
+function OrderSuccessContent() {
+  const searchParams = useSearchParams();
+  const [orderData, setOrderData] = useState<OrderSummary | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // Parse order data from URL params
+    const orderParam = searchParams.get('order');
+    if (orderParam) {
+      try {
+        const data = JSON.parse(decodeURIComponent(orderParam)) as OrderSummary;
+        setOrderData(data);
+      } catch (error) {
+        console.error('Error parsing order data:', error);
+      }
+    }
+    setIsLoading(false);
+  }, [searchParams]);
+
+  const handleDownloadInvoice = async () => {
+    if (!orderData) return;
+
+    try {
+      // Generate invoice PDF
+      const response = await fetch('/api/generate-invoice', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(orderData),
+      });
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Invoice-${orderData.invoiceNumber}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        alert('Failed to generate invoice. Please contact support.');
+      }
+    } catch (error) {
+      console.error('Error downloading invoice:', error);
+      alert('Failed to download invoice. Please contact support.');
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!orderData) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center p-8">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Order Not Found</h1>
+          <p className="text-gray-600 mb-6">We couldn't find your order information.</p>
+          <Link href="/">
+            <Button>Return to Home</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <Link href="/" className="inline-flex items-center text-blue-600 hover:text-blue-700 mb-8">
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Home
+        </Link>
+
+        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+          {/* Success Header */}
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-8 sm:p-12 text-center">
+            <CheckCircle className="h-20 w-20 text-white mx-auto mb-4" />
+            <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">
+              Order Placed Successfully!
+            </h1>
+            <p className="text-blue-100 text-lg">
+              Thank you, {orderData.customerName}!
+            </p>
+          </div>
+
+          <div className="p-6 sm:p-8">
+            {/* Order Summary */}
+            <div className="bg-blue-50 rounded-xl p-6 mb-8 border border-blue-100">
+              <h2 className="text-xl font-bold text-gray-900 mb-4">Order Summary</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Order Number</p>
+                  <p className="font-semibold text-gray-900">#{orderData.orderNumber}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Invoice Number</p>
+                  <p className="font-semibold text-gray-900">{orderData.invoiceNumber}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Total Amount</p>
+                  <p className="font-semibold text-2xl text-blue-600">{formatPrice(orderData.totalAmount)}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Delivery Location</p>
+                  <p className="font-semibold text-gray-900 text-sm">
+                    {orderData.deliveryAddress}, {orderData.town}
+                  </p>
+                  <p className="text-gray-600 text-sm">{orderData.county}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Customer Information */}
+            <div className="bg-gray-50 rounded-xl p-6 mb-8 border border-gray-200">
+              <h2 className="text-xl font-bold text-gray-900 mb-4">Your Information</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Name</p>
+                  <p className="font-semibold text-gray-900">{orderData.customerName}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Phone</p>
+                  <p className="font-semibold text-gray-900">{orderData.customerPhone}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Email</p>
+                  <p className="font-semibold text-gray-900">{orderData.customerEmail}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-1">Delivery Address</p>
+                  <p className="font-semibold text-gray-900">{orderData.deliveryAddress}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Order Items */}
+            <div className="bg-gray-50 rounded-xl p-6 mb-8 border border-gray-200">
+              <h2 className="text-xl font-bold text-gray-900 mb-4">Order Items</h2>
+              <div className="space-y-3">
+                {orderData.items.map((item, index) => (
+                  <div key={index} className="flex justify-between items-start bg-white p-4 rounded-lg border border-gray-200">
+                    <div className="flex-1">
+                      <p className="font-medium text-gray-900">{item.name}</p>
+                      <p className="text-sm text-gray-600">
+                        {item.capacity && `${item.capacity.toLocaleString()}L`}
+                        {item.color && ` - ${item.color}`}
+                      </p>
+                      <p className="text-sm text-gray-600">Qty: {item.quantity}</p>
+                    </div>
+                    <p className="font-semibold text-gray-900">
+                      {formatPrice(item.price * item.quantity)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Notification */}
+            {orderData.emailStatus?.businessEmailSent && orderData.emailStatus?.customerEmailSent ? (
+              <div className="bg-green-50 rounded-xl p-4 mb-8 border border-green-200">
+                <p className="text-sm text-green-900 flex items-start">
+                  <CheckCircle className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5" />
+                  <span>
+                    <strong>Order confirmation sent to {orderData.customerEmail}</strong>
+                    <br />
+                    <span className="text-green-800">We have also sent an invoice PDF with this email. We will contact you shortly to confirm delivery details.</span>
+                  </span>
+                </p>
+              </div>
+            ) : (
+              <div className="bg-yellow-50 rounded-xl p-4 mb-8 border border-yellow-200">
+                <p className="text-sm text-yellow-900 flex items-start">
+                  <span className="h-5 w-5 mr-2 flex-shrink-0 mt-0.5">⚠️</span>
+                  <span>
+                    <strong>Your order has been received!</strong>
+                    <br />
+                    <span className="text-yellow-800">
+                      {orderData.emailStatus?.businessEmailError || orderData.emailStatus?.customerEmailError
+                        ? 'There was a temporary issue sending the confirmation email. Your order is safe and we will contact you shortly.'
+                        : 'We will contact you shortly to confirm delivery details.'}
+                    </span>
+                  </span>
+                </p>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button
+                size="lg"
+                onClick={handleDownloadInvoice}
+                className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center"
+              >
+                <Download className="h-5 w-5 mr-2" />
+                Download Invoice
+              </Button>
+              <Link href="/" className="block">
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full border-blue-200 text-blue-700 hover:bg-blue-50"
+                >
+                  Continue Shopping
+                </Button>
+              </Link>
+            </div>
+
+            {/* Debug info - remove in production */}
+            {process.env.NODE_ENV === 'development' && (
+              <div className="mt-4 p-4 bg-gray-100 rounded text-xs">
+                <p><strong>Debug Info:</strong></p>
+                <p>Order Number: {orderData.orderNumber}</p>
+                <p>Invoice Number: {orderData.invoiceNumber}</p>
+                <p>Email Status: {JSON.stringify(orderData.emailStatus)}</p>
+              </div>
+            )}
+
+            {/* Contact Support */}
+            <div className="mt-8 pt-8 border-t border-gray-200">
+              <p className="text-center text-gray-600 mb-4">Need help with your order?</p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <a
+                  href="tel:+254731162624"
+                  className="flex items-center justify-center text-blue-600 hover:text-blue-700"
+                >
+                  <Phone className="h-5 w-5 mr-2" />
+                  Call +254 731 162 624
+                </a>
+                <a
+                  href="mailto:toptank662@gmail.com"
+                  className="flex items-center justify-center text-blue-600 hover:text-blue-700"
+                >
+                  <Mail className="h-5 w-5 mr-2" />
+                  Email Support
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function OrderSuccessPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    }>
+      <OrderSuccessContent />
+    </Suspense>
+  );
+}
