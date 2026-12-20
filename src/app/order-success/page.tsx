@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, Download, ArrowLeft, Phone, Mail } from "lucide-react";
+import { CheckCircle, Download, ArrowLeft, Phone, Mail, Printer } from "lucide-react";
 import { formatPrice } from "@/lib/products";
 
 interface OrderSummary {
@@ -41,6 +41,7 @@ function OrderSuccessContent() {
   const [orderData, setOrderData] = useState<OrderSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasAutoDownloaded = useRef(false);
 
   useEffect(() => {
     // Get order number from URL params
@@ -52,6 +53,17 @@ function OrderSuccessContent() {
       setIsLoading(false);
     }
   }, [searchParams]);
+
+  // Auto-download invoice when order data is loaded
+  useEffect(() => {
+    if (orderData && !hasAutoDownloaded.current) {
+      hasAutoDownloaded.current = true;
+      // Slight delay to ensure page is rendered
+      setTimeout(() => {
+        handleDownloadInvoice();
+      }, 500);
+    }
+  }, [orderData]);
 
   const fetchOrderData = async (orderNumber: string) => {
     try {
@@ -85,7 +97,7 @@ function OrderSuccessContent() {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Invoice-${orderData.invoiceNumber}.pdf`;
+        a.download = `TopTank-Invoice-${orderData.orderNumber}.pdf`;
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(url);
@@ -96,6 +108,33 @@ function OrderSuccessContent() {
     } catch (error) {
       console.error('Error downloading invoice:', error);
       alert('Failed to download invoice. Please contact support.');
+    }
+  };
+
+  const handlePrintInvoice = async () => {
+    if (!orderData) return;
+
+    try {
+      // Fetch invoice PDF
+      const response = await fetch(`/api/orders/${orderData.orderNumber}/invoice`);
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        
+        // Open in new window for printing
+        const printWindow = window.open(url, '_blank');
+        if (printWindow) {
+          printWindow.onload = () => {
+            printWindow.print();
+          };
+        }
+      } else {
+        alert('Failed to generate invoice for printing. Please contact support.');
+      }
+    } catch (error) {
+      console.error('Error printing invoice:', error);
+      alert('Failed to print invoice. Please contact support.');
     }
   };
 
@@ -226,7 +265,7 @@ function OrderSuccessContent() {
                   <span>
                     <strong>Order confirmation sent to {orderData.customerEmail}</strong>
                     <br />
-                    <span className="text-green-800">We have also sent an invoice PDF with this email. We will contact you shortly to confirm delivery details.</span>
+                    <span className="text-green-800">We have also sent an invoice PDF with this email. Our support team will contact you via WhatsApp or phone with payment instructions.</span>
                   </span>
                 </p>
               </div>
@@ -240,7 +279,7 @@ function OrderSuccessContent() {
                     <span className="text-yellow-800">
                       {orderData.emailStatus?.businessEmailError || orderData.emailStatus?.customerEmailError
                         ? 'There was a temporary issue sending the confirmation email. Your order is safe and we will contact you shortly.'
-                        : 'We will contact you shortly to confirm delivery details.'}
+                        : 'Our support team will contact you via WhatsApp or phone with payment instructions.'}
                     </span>
                   </span>
                 </p>
@@ -248,7 +287,7 @@ function OrderSuccessContent() {
             )}
 
             {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col sm:flex-row gap-4 mb-4">
               <Button
                 size="lg"
                 onClick={handleDownloadInvoice}
@@ -256,6 +295,15 @@ function OrderSuccessContent() {
               >
                 <Download className="h-6 w-6 mr-2" />
                 Download Invoice (PDF)
+              </Button>
+              <Button
+                size="lg"
+                onClick={handlePrintInvoice}
+                variant="outline"
+                className="border-blue-200 text-blue-700 hover:bg-blue-50 flex items-center justify-center text-lg py-6"
+              >
+                <Printer className="h-6 w-6 mr-2" />
+                Print Invoice
               </Button>
               <Link href="/" className="block">
                 <Button

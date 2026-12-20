@@ -47,7 +47,7 @@ export async function GET(
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename=Invoice-${order.invoiceNumber}.pdf`,
+        'Content-Disposition': `attachment; filename=TopTank-Invoice-${order.orderNumber}.pdf`,
       },
     });
   } catch (error) {

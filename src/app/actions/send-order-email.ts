@@ -102,13 +102,23 @@ function generateCustomerEmailHtml(orderData: OrderEmailData, orderDate: string)
     <body>
       <div class="container">
         <div class="header">
-          <h1>Order Confirmation</h1>
-          <div class="order-number">#${orderNumber}</div>
+          <h1>Thank You for Choosing TopTank</h1>
+          <div class="order-number">Your Order Has Been Received</div>
         </div>
         <div class="content">
           <div class="notes">
-            <strong>Thank you for your order!</strong><br>
-            We have received your order and will contact you shortly to confirm delivery details and payment.
+            <p style="margin: 0; font-size: 16px;">Dear <strong>${customerName}</strong>,</p>
+            <p style="margin: 8px 0;">Thank you for choosing TopTank for your water storage solutions!</p>
+            <p style="margin: 8px 0;">We are pleased to inform you that we have successfully received your order.</p>
+            <p style="margin: 8px 0;">Your order reference is: <strong>#${orderNumber}</strong></p>
+            <p style="margin: 8px 0;">Our support team will review your order and contact you using the phone number you provided during checkout.</p>
+            <p style="margin: 8px 0;">Our team will guide you through the payment process. You will receive the appropriate payment instructions through WhatsApp or direct communication from our support team.</p>
+            <p style="margin: 8px 0;">Please keep your order reference for future communication.</p>
+            <p style="margin: 8px 0;">Your order invoice is attached to this email. You can also download your invoice directly from our website.</p>
+            <p style="margin: 8px 0 0 0;">Thank you for trusting TopTank. We appreciate your business and look forward to serving you.</p>
+            <p style="margin: 8px 0 0 0;"><strong>Kind regards,</strong></p>
+            <p style="margin: 0;">TOPTANK CUSTOMER SUPPORT TEAM</p>
+            <p style="margin: 4px 0 0 0;"><a href="https://www.toptanktanks.com/" style="color: #063B78;">Website: https://www.toptanktanks.com/</a></p>
           </div>
 
           <div class="section">
@@ -194,7 +204,7 @@ function generateCustomerEmailHtml(orderData: OrderEmailData, orderDate: string)
         </div>
         <div class="footer">
           <p>This order was placed via TopTank Kenya website</p>
-          <p>Contact: 0734224700 | Email: toptank662@gmail.com</p>
+          <p>Contact: +254 731 162 624 | Email: toptank662@gmail.com</p>
           <p>Website: www.toptanktanks.com</p>
         </div>
       </div>
