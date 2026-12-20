@@ -1,5 +1,5 @@
-// Simple in-memory order storage for serverless environment
-// In production, this should be replaced with a database
+import fs from 'fs';
+import path from 'path';
 
 export interface StoredOrder {
   orderNumber: string;
@@ -28,26 +28,57 @@ export interface StoredOrder {
     price: number;
     quantity: number;
   }>;
-  createdAt: number; // timestamp for cleanup
+  createdAt: number;
 }
 
-// In-memory storage - this will reset on server restart
-// For production, use a database (PostgreSQL, MongoDB, etc.)
-const orderStorage = new Map<string, StoredOrder>();
+const ORDERS_FILE = path.join(process.cwd(), 'data', 'orders.json');
+const ORDER_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
 
-// Cleanup orders older than 24 hours to prevent memory leaks
-const ORDER_TTL = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+// Ensure data directory exists
+function ensureDataDirectory() {
+  const dataDir = path.dirname(ORDERS_FILE);
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+  
+  if (!fs.existsSync(ORDERS_FILE)) {
+    fs.writeFileSync(ORDERS_FILE, JSON.stringify({}));
+  }
+}
+
+function loadOrders(): Record<string, StoredOrder> {
+  try {
+    ensureDataDirectory();
+    const data = fs.readFileSync(ORDERS_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch (error) {
+    console.error('[ORDER STORAGE] Error loading orders:', error);
+    return {};
+  }
+}
+
+function saveOrders(orders: Record<string, StoredOrder>): void {
+  try {
+    ensureDataDirectory();
+    fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2));
+  } catch (error) {
+    console.error('[ORDER STORAGE] Error saving orders:', error);
+  }
+}
 
 export function saveOrder(order: Omit<StoredOrder, 'createdAt'>): void {
-  orderStorage.set(order.orderNumber, {
+  const orders = loadOrders();
+  orders[order.orderNumber] = {
     ...order,
     createdAt: Date.now(),
-  } as StoredOrder);
+  } as StoredOrder;
+  saveOrders(orders);
   console.log('[ORDER STORAGE] Order saved:', order.orderNumber);
 }
 
 export function getOrder(orderNumber: string): StoredOrder | null {
-  const order = orderStorage.get(orderNumber);
+  const orders = loadOrders();
+  const order = orders[orderNumber];
   
   if (!order) {
     console.log('[ORDER STORAGE] Order not found:', orderNumber);
@@ -58,7 +89,8 @@ export function getOrder(orderNumber: string): StoredOrder | null {
   const age = Date.now() - order.createdAt;
   if (age > ORDER_TTL) {
     console.log('[ORDER STORAGE] Order expired, removing:', orderNumber);
-    orderStorage.delete(orderNumber);
+    delete orders[orderNumber];
+    saveOrders(orders);
     return null;
   }
 
@@ -67,18 +99,20 @@ export function getOrder(orderNumber: string): StoredOrder | null {
 }
 
 export function cleanupOldOrders(): void {
+  const orders = loadOrders();
   const now = Date.now();
   let cleaned = 0;
   
-  for (const [orderNumber, order] of orderStorage.entries()) {
+  for (const [orderNumber, order] of Object.entries(orders)) {
     const age = now - order.createdAt;
     if (age > ORDER_TTL) {
-      orderStorage.delete(orderNumber);
+      delete orders[orderNumber];
       cleaned++;
     }
   }
   
   if (cleaned > 0) {
+    saveOrders(orders);
     console.log(`[ORDER STORAGE] Cleaned up ${cleaned} expired orders`);
   }
 }

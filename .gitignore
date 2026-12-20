@@ -36,6 +36,9 @@ yarn-error.log*
 # dev scripts with secrets
 start-dev.ps1
 
+# order data storage
+/data
+
 # vercel
 .vercel
 
