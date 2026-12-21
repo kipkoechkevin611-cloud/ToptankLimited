@@ -41,6 +41,7 @@ function OrderSuccessContent() {
   const [orderData, setOrderData] = useState<OrderSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
   const hasAutoDownloaded = useRef(false);
 
   useEffect(() => {
@@ -88,6 +89,7 @@ function OrderSuccessContent() {
   const handleDownloadInvoice = async () => {
     if (!orderData) return;
 
+    setIsDownloadingInvoice(true);
     try {
       // Download invoice from API endpoint
       const response = await fetch(`/api/orders/${orderData.orderNumber}/invoice`);
@@ -103,17 +105,21 @@ function OrderSuccessContent() {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
       } else {
-        alert('Failed to generate invoice. Please contact support.');
+        const errorData = await response.json();
+        alert(`Failed to generate invoice: ${errorData.error || 'Unknown error'}. Please contact support at +254 731 162 624.`);
       }
     } catch (error) {
       console.error('Error downloading invoice:', error);
-      alert('Failed to download invoice. Please contact support.');
+      alert('Failed to download invoice. Please check your internet connection or contact support at +254 731 162 624.');
+    } finally {
+      setIsDownloadingInvoice(false);
     }
   };
 
   const handlePrintInvoice = async () => {
     if (!orderData) return;
 
+    setIsDownloadingInvoice(true);
     try {
       // Fetch invoice PDF
       const response = await fetch(`/api/orders/${orderData.orderNumber}/invoice`);
@@ -130,11 +136,14 @@ function OrderSuccessContent() {
           };
         }
       } else {
-        alert('Failed to generate invoice for printing. Please contact support.');
+        const errorData = await response.json();
+        alert(`Failed to generate invoice for printing: ${errorData.error || 'Unknown error'}. Please contact support at +254 731 162 624.`);
       }
     } catch (error) {
       console.error('Error printing invoice:', error);
-      alert('Failed to print invoice. Please contact support.');
+      alert('Failed to print invoice. Please check your internet connection or contact support at +254 731 162 624.');
+    } finally {
+      setIsDownloadingInvoice(false);
     }
   };
 
@@ -299,19 +308,45 @@ function OrderSuccessContent() {
               <Button
                 size="lg"
                 onClick={handleDownloadInvoice}
-                className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center text-lg py-6"
+                disabled={isDownloadingInvoice}
+                className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg flex items-center justify-center text-lg py-6 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Download className="h-6 w-6 mr-2" />
-                Download Invoice (PDF)
+                {isDownloadingInvoice ? (
+                  <>
+                    <svg className="animate-spin h-6 w-6 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Generating Invoice...
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-6 w-6 mr-2" />
+                    Download Invoice (PDF)
+                  </>
+                )}
               </Button>
               <Button
                 size="lg"
                 onClick={handlePrintInvoice}
+                disabled={isDownloadingInvoice}
                 variant="outline"
-                className="border-blue-200 text-blue-700 hover:bg-blue-50 flex items-center justify-center text-lg py-6"
+                className="border-blue-200 text-blue-700 hover:bg-blue-50 flex items-center justify-center text-lg py-6 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Printer className="h-6 w-6 mr-2" />
-                Print Invoice
+                {isDownloadingInvoice ? (
+                  <>
+                    <svg className="animate-spin h-6 w-6 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Generating Invoice...
+                  </>
+                ) : (
+                  <>
+                    <Printer className="h-6 w-6 mr-2" />
+                    Print Invoice
+                  </>
+                )}
               </Button>
               <Link href="/" className="block">
                 <Button

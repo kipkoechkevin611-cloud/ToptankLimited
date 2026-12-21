@@ -19,6 +19,8 @@ export default function CheckoutPage() {
   const [orderCompleted, setOrderCompleted] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [savedOrderNumber, setSavedOrderNumber] = useState<string | null>(null);
+  const [savedOrderTotal, setSavedOrderTotal] = useState<number | null>(null);
+  const [isDownloadingInvoice, setIsDownloadingInvoice] = useState(false);
   const isSubmittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
@@ -201,8 +203,9 @@ export default function CheckoutPage() {
       clearCart();
       console.log('[CHECKOUT] Order completed successfully, showing success popup');
 
-      // Show success popup and save order number
+      // Show success popup and save order number and total
       setSavedOrderNumber(generatedOrderNumber);
+      setSavedOrderTotal(total);
       setShowSuccessPopup(true);
     } catch (error) {
       console.error('[CHECKOUT] Error processing order:', error);
@@ -224,6 +227,7 @@ export default function CheckoutPage() {
   const handleDownloadInvoice = async () => {
     if (!savedOrderNumber) return;
 
+    setIsDownloadingInvoice(true);
     try {
       const response = await fetch(`/api/orders/${savedOrderNumber}/invoice`);
       if (response.ok) {
@@ -237,11 +241,14 @@ export default function CheckoutPage() {
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
       } else {
-        alert('Failed to generate invoice. Please contact support.');
+        const errorData = await response.json();
+        alert(`Failed to generate invoice: ${errorData.error || 'Unknown error'}. Please contact support at +254 731 162 624.`);
       }
     } catch (error) {
       console.error('Error downloading invoice:', error);
-      alert('Failed to download invoice. Please contact support.');
+      alert('Failed to download invoice. Please check your internet connection or contact support at +254 731 162 624.');
+    } finally {
+      setIsDownloadingInvoice(false);
     }
   };
 
@@ -552,32 +559,53 @@ export default function CheckoutPage() {
             <div className="p-6 md:p-8">
               <div className="text-center mb-6">
                 <p className="text-gray-700 text-base mb-4">
-                  Thank you for choosing TopTank for your water storage solutions. We have successfully received your order.
+                  Thank you for choosing TopTank. Your order has been received successfully. Our support team will contact you using the phone number provided to guide you through the available payment methods and payment instructions.
                 </p>
-                <p className="text-gray-700 text-base mb-4">
-                  Our support team will contact you using the phone number provided to guide you through the available payment methods and provide the necessary payment instructions.
-                </p>
-                <div className="bg-green-50 rounded-xl p-4 border border-green-200 mb-4">
-                  <p className="text-sm text-green-800 font-medium">
-                    Your order is awaiting payment confirmation.
+                <div className="bg-amber-50 rounded-xl p-4 border border-amber-200 mb-4">
+                  <p className="text-sm text-amber-800 font-medium">
+                    Payment Status: PENDING PAYMENT
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1">
+                    TopTank's support team will contact you using the phone number provided during checkout and share the available payment methods and official payment instructions. Please wait for communication from our support team before making payment.
                   </p>
                 </div>
               </div>
 
-              {/* Order Reference */}
+              {/* Order Reference and Total */}
               <div className="bg-blue-50 rounded-xl p-4 mb-6 border border-blue-100">
-                <p className="text-sm text-gray-600 mb-1">Order Reference</p>
-                <p className="text-xl font-bold text-blue-600">#{savedOrderNumber}</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Order Reference</p>
+                    <p className="text-xl font-bold text-blue-600">#{savedOrderNumber}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600 mb-1">Total Amount</p>
+                    <p className="text-xl font-bold text-blue-600">{savedOrderTotal ? formatPrice(savedOrderTotal) : 'Loading...'}</p>
+                  </div>
+                </div>
               </div>
 
               {/* Action Buttons */}
               <div className="space-y-3">
                 <Button
                   onClick={handleDownloadInvoice}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg py-4 text-base"
+                  disabled={isDownloadingInvoice}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg py-4 text-base disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Download className="h-5 w-5 mr-2" />
-                  Download Invoice (PDF)
+                  {isDownloadingInvoice ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Generating Invoice...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-5 w-5 mr-2" />
+                      Download Invoice (PDF)
+                    </>
+                  )}
                 </Button>
                 <Button
                   onClick={handleClosePopup}
