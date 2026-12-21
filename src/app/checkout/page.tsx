@@ -9,7 +9,7 @@ import { formatPrice, formatCapacity } from "@/lib/products";
 import { sendOrderEmailAction } from "@/app/actions/send-order-email";
 import { saveOrderAction } from "@/app/actions/save-order";
 import { generateInvoiceNumber } from "@/lib/invoice";
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Mail, CheckCircle, Download, X } from "lucide-react";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -17,6 +17,8 @@ export default function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [orderCompleted, setOrderCompleted] = useState(false);
+  const [showSuccessPopup, setShowSuccessPopup] = useState(false);
+  const [savedOrderNumber, setSavedOrderNumber] = useState<string | null>(null);
   const isSubmittingRef = useRef(false);
 
   const [formData, setFormData] = useState({
@@ -197,10 +199,11 @@ export default function CheckoutPage() {
       setOrderCompleted(true);
       
       clearCart();
-      console.log('[CHECKOUT] Order completed successfully, redirecting to success page');
+      console.log('[CHECKOUT] Order completed successfully, showing success popup');
 
-      // Redirect to success page with order number only (data is stored server-side)
-      router.push(`/order-success?order=${generatedOrderNumber}`);
+      // Show success popup and save order number
+      setSavedOrderNumber(generatedOrderNumber);
+      setShowSuccessPopup(true);
     } catch (error) {
       console.error('[CHECKOUT] Error processing order:', error);
       alert('There was an error processing your order. Please try again or call us directly at +254 731 162 624.');
@@ -215,6 +218,37 @@ export default function CheckoutPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const handleDownloadInvoice = async () => {
+    if (!savedOrderNumber) return;
+
+    try {
+      const response = await fetch(`/api/orders/${savedOrderNumber}/invoice`);
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TopTank-Invoice-${savedOrderNumber}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+      } else {
+        alert('Failed to generate invoice. Please contact support.');
+      }
+    } catch (error) {
+      console.error('Error downloading invoice:', error);
+      alert('Failed to download invoice. Please contact support.');
+    }
+  };
+
+  const handleClosePopup = () => {
+    setShowSuccessPopup(false);
+    if (savedOrderNumber) {
+      router.push(`/order-success?order=${savedOrderNumber}`);
     }
   };
 
@@ -493,6 +527,81 @@ export default function CheckoutPage() {
           </div>
         </div>
       </div>
+
+      {/* Success Popup Modal */}
+      {showSuccessPopup && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto relative">
+            {/* Close Button */}
+            <button
+              onClick={handleClosePopup}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors z-10"
+            >
+              <X className="h-6 w-6" />
+            </button>
+
+            {/* Header */}
+            <div className="bg-gradient-to-r from-green-500 to-green-600 p-6 text-center rounded-t-2xl">
+              <CheckCircle className="h-16 w-16 text-white mx-auto mb-3" />
+              <h2 className="text-2xl md:text-3xl font-bold text-white">
+                Order Successfully Submitted!
+              </h2>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 md:p-8">
+              <div className="text-center mb-6">
+                <p className="text-gray-700 text-base mb-4">
+                  Thank you for choosing TopTank for your water storage solutions. We have successfully received your order.
+                </p>
+                <p className="text-gray-700 text-base mb-4">
+                  Our support team will contact you using the phone number provided to guide you through the available payment methods and provide the necessary payment instructions.
+                </p>
+                <div className="bg-green-50 rounded-xl p-4 border border-green-200 mb-4">
+                  <p className="text-sm text-green-800 font-medium">
+                    Your order is awaiting payment confirmation.
+                  </p>
+                </div>
+              </div>
+
+              {/* Order Reference */}
+              <div className="bg-blue-50 rounded-xl p-4 mb-6 border border-blue-100">
+                <p className="text-sm text-gray-600 mb-1">Order Reference</p>
+                <p className="text-xl font-bold text-blue-600">#{savedOrderNumber}</p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="space-y-3">
+                <Button
+                  onClick={handleDownloadInvoice}
+                  className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg py-4 text-base"
+                >
+                  <Download className="h-5 w-5 mr-2" />
+                  Download Invoice (PDF)
+                </Button>
+                <Button
+                  onClick={handleClosePopup}
+                  variant="outline"
+                  className="w-full border-blue-200 text-blue-700 hover:bg-blue-50 py-4 text-base"
+                >
+                  View Order Details
+                </Button>
+              </div>
+
+              {/* Support Info */}
+              <div className="mt-6 pt-6 border-t border-gray-200 text-center">
+                <p className="text-sm text-gray-600 mb-2">Need help with your order?</p>
+                <p className="text-sm text-blue-600">
+                  Email: toptank662@gmail.com
+                </p>
+                <p className="text-sm text-blue-600">
+                  Phone: +254 731 162 624
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

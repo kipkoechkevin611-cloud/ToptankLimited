@@ -54,14 +54,14 @@ function OrderSuccessContent() {
     }
   }, [searchParams]);
 
-  // Auto-download invoice when order data is loaded
+  // Auto-download invoice when order data is loaded (only if coming from checkout)
   useEffect(() => {
     if (orderData && !hasAutoDownloaded.current) {
       hasAutoDownloaded.current = true;
       // Slight delay to ensure page is rendered
       setTimeout(() => {
         handleDownloadInvoice();
-      }, 500);
+      }, 1000);
     }
   }, [orderData]);
 
@@ -265,7 +265,7 @@ function OrderSuccessContent() {
                   <span>
                     <strong>Order confirmation sent to {orderData.customerEmail}</strong>
                     <br />
-                    <span className="text-green-800">We have also sent an invoice PDF with this email. Our support team will contact you via WhatsApp or phone with payment instructions.</span>
+                    <span className="text-green-800">We have also sent an invoice PDF with this email. Our support team will contact you using the phone number provided during checkout with payment instructions.</span>
                   </span>
                 </p>
               </div>
@@ -279,12 +279,20 @@ function OrderSuccessContent() {
                     <span className="text-yellow-800">
                       {orderData.emailStatus?.businessEmailError || orderData.emailStatus?.customerEmailError
                         ? 'There was a temporary issue sending the confirmation email. Your order is safe and we will contact you shortly.'
-                        : 'Our support team will contact you via WhatsApp or phone with payment instructions.'}
+                        : 'Our support team will contact you using the phone number provided during checkout with payment instructions.'}
                     </span>
                   </span>
                 </p>
               </div>
             )}
+
+            {/* Payment Information Notice */}
+            <div className="bg-amber-50 rounded-xl p-4 mb-8 border border-amber-200">
+              <p className="text-sm text-amber-900 font-medium mb-2">Payment Information</p>
+              <p className="text-sm text-amber-800">
+                Your order has been successfully received and is currently awaiting payment confirmation. Our TopTank support team will contact you using the phone number provided during checkout and share the available payment methods and official payment instructions. Please wait for communication from our support team before making payment.
+              </p>
+            </div>
 
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 mb-4">
